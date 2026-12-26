@@ -35,7 +35,8 @@ class BonsaiCentrifuge {
     this.leftChuteCount = 0;
     this.rightChuteCount = 0;
     this.chuteCapacity = 6;
-    this.timerSeconds = 90;
+    this.timerSeconds = 120;
+    this.levelElapsed = 0;
 
     this.width = 0;
     this.height = 0;
@@ -149,6 +150,7 @@ class BonsaiCentrifuge {
       case GameState.MENU:
         break;
       case GameState.PLAYING: {
+        this.levelElapsed += dt;
         this.timerSeconds = Math.max(0, this.timerSeconds - dt);
         this.centrifuge.update(dt);
         this.obstacles.update(dt, this.elapsedTime);
@@ -163,6 +165,15 @@ class BonsaiCentrifuge {
           this.rightChuteCount += rightCorrect;
           this.collectedOre = this.leftChuteCount + this.rightChuteCount;
           this.remainingOre = Math.max(0, this.remainingOre - processed);
+        }
+
+        if (this.remainingOre <= 0) {
+          const target = Math.ceil(this.oreSystem.totalToSpawn * 0.6);
+          this.setState(
+            this.collectedOre >= target ? GameState.LEVEL_COMPLETE : GameState.GAME_OVER
+          );
+        } else if (this.timerSeconds <= 0) {
+          this.setState(GameState.GAME_OVER);
         }
         break;
       }
@@ -252,6 +263,9 @@ class BonsaiCentrifuge {
           onSlower: () => this.centrifuge.adjustSpeed(-0.25),
           onFaster: () => this.centrifuge.adjustSpeed(0.25),
         });
+        if (this.currentLevel === 1) {
+          this.ui.renderTutorialHint(ctx, width, this._getLevel1Hint());
+        }
         break;
 
       case GameState.PAUSED:
@@ -290,14 +304,29 @@ class BonsaiCentrifuge {
   startLevel(level) {
     this.currentLevel = level;
     this.collectedOre = 0;
-    this.remainingOre = 10 + level * 2;
+    this.remainingOre = level === 1 ? 10 : 10 + level * 2;
     this.leftChuteCount = 0;
     this.rightChuteCount = 0;
     this.chuteCapacity = Math.ceil(this.remainingOre / 2);
-    this.timerSeconds = 90;
+    this.timerSeconds = level === 1 ? 120 : 90;
+    this.levelElapsed = 0;
+    this.oreSystem.spawnInterval = level === 1 ? 1.1 : 0.85;
     this.oreSystem.reset(this.remainingOre);
-    this.obstacles.reset();
+    this.obstacles.reset(level);
     this.setState(GameState.PLAYING);
+  }
+
+  _getLevel1Hint() {
+    if (this.levelElapsed < 8) {
+      return 'Controls: Use ◄/► (A/D) to spin CCW/CW, and ▲/▼ (W/S) or scroll to adjust speed.';
+    }
+    if (this.levelElapsed < 16) {
+      return 'Ore Separation: Heavy (amber) ores drift outward; Light (jade) ores stay near the center.';
+    }
+    if (this.levelElapsed < 24) {
+      return 'Collector Rings: Guide Heavy ores to the Left Chute and Light ores to the Right Chute!';
+    }
+    return null;
   }
 
   _renderCenteredMessage(title, subtitle) {

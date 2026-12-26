@@ -30,12 +30,14 @@ class BranchObstacleSystem {
 
   /**
    * Resets obstacle cycles for a new level.
+   * Level 1 uses minimal obstacles for a beginner-friendly experience.
    */
-  reset() {
-    for (const knot of this.knots) {
+  reset(level = 1) {
+    this.knots.forEach((knot, idx) => {
       knot.state = 'DORMANT';
       knot.growth = 0;
-    }
+      knot.enabled = level > 1 || idx === 0;
+    });
   }
 
   /**
@@ -43,6 +45,7 @@ class BranchObstacleSystem {
    */
   update(dt, elapsedTime) {
     for (const knot of this.knots) {
+      if (knot.enabled === false) continue;
       const t = (elapsedTime + knot.phaseOffset) % knot.cycleDuration;
       if (t < 4.0) {
         knot.state = 'DORMANT';

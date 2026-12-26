@@ -397,6 +397,34 @@ class GameUI {
   }
 
   /**
+   * Renders short, beginner-friendly tutorial hints for Level 1.
+   */
+  renderTutorialHint(ctx, width, text) {
+    if (!text) return;
+
+    ctx.save();
+    ctx.font = '14px sans-serif';
+    const textW = ctx.measureText(text).width;
+    const boxW = Math.min(width - 32, textW + 36);
+    const boxH = 34;
+    const boxX = (width - boxW) / 2;
+    const boxY = 88;
+
+    ctx.fillStyle = 'rgba(45, 68, 49, 0.88)';
+    ctx.strokeStyle = '#d4a64a';
+    ctx.lineWidth = 1.5;
+    this._roundRect(ctx, boxX, boxY, boxW, boxH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fdfaf2';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, width / 2, boxY + boxH / 2);
+    ctx.restore();
+  }
+
+  /**
    * Renders the Pause overlay with Resume and Main Menu buttons.
    */
   renderPauseOverlay(ctx, width, height, { onResume, onMainMenu }) {

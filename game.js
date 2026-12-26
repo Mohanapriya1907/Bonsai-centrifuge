@@ -21,6 +21,7 @@ class BonsaiCentrifuge {
     this.state = GameState.MENU;
     this.menuSubState = 'MAIN'; // 'MAIN' | 'LEVEL_SELECT' | 'INSTRUCTIONS'
     this.environment = new GardenEnvironment();
+    this.centrifuge = new CentrifugeMachinery();
     this.ui = new GameUI();
 
     // Game & HUD state
@@ -129,6 +130,7 @@ class BonsaiCentrifuge {
         break;
       case GameState.PLAYING:
         this.timerSeconds = Math.max(0, this.timerSeconds - dt);
+        this.centrifuge.update(dt);
         break;
       case GameState.PAUSED:
         break;
@@ -144,6 +146,16 @@ class BonsaiCentrifuge {
 
     // Render the illustrated miniature bonsai garden environment
     this.environment.render(ctx, width, height, this.elapsedTime);
+
+    // Render central centrifuge machinery during active/paused states
+    if (
+      this.state === GameState.PLAYING ||
+      this.state === GameState.PAUSED ||
+      this.state === GameState.LEVEL_COMPLETE ||
+      this.state === GameState.GAME_OVER
+    ) {
+      this.centrifuge.render(ctx, width, height, this.elapsedTime);
+    }
 
     switch (this.state) {
       case GameState.MENU:

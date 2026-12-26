@@ -163,6 +163,33 @@ class CentrifugeMachinery {
     ctx.fill();
     ctx.stroke();
 
+    // Clearly marked collector sections: Left = HEAVY (amber), Right = LIGHT (jade)
+    const midR = (outerR + innerR) / 2;
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'butt';
+
+    // Left section (HEAVY)
+    ctx.strokeStyle = 'rgba(217, 119, 54, 0.55)';
+    ctx.beginPath();
+    ctx.arc(0, 0, midR, Math.PI * 0.54, Math.PI * 1.46);
+    ctx.stroke();
+
+    // Right section (LIGHT)
+    ctx.strokeStyle = 'rgba(78, 184, 122, 0.55)';
+    ctx.beginPath();
+    ctx.arc(0, 0, midR, -Math.PI * 0.46, Math.PI * 0.46);
+    ctx.stroke();
+
+    // Section dividers at top and bottom
+    ctx.strokeStyle = '#362213';
+    ctx.lineWidth = 4;
+    for (const divAngle of [-Math.PI / 2, Math.PI / 2]) {
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(divAngle) * innerR, Math.sin(divAngle) * innerR);
+      ctx.lineTo(Math.cos(divAngle) * outerR, Math.sin(divAngle) * outerR);
+      ctx.stroke();
+    }
+
     // Brass rivets around the collector ring
     ctx.fillStyle = '#d4a64a';
     for (let i = 0; i < 12; i++) {

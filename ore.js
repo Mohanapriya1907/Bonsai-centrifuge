@@ -46,6 +46,12 @@ class OreSystem {
       density: isHeavy ? 1.0 : 0.45,
       radius: isHeavy ? 10 : 8,
       collected: false,
+      collecting: false,
+      collectProgress: 0,
+      collectStartX: 0,
+      collectStartY: 0,
+      collectTargetX: 0,
+      collectTargetY: 0,
       rotation: Math.random() * Math.PI * 2,
       spin: (Math.random() - 0.5) * 3,
     });
@@ -75,6 +81,19 @@ class OreSystem {
 
     for (const ore of this.ores) {
       if (ore.collected) continue;
+
+      // Animate collected ore disappearing into its output chute
+      if (ore.collecting) {
+        ore.collectProgress = Math.min(1, ore.collectProgress + dt * 2.8);
+        const t = ore.collectProgress;
+        ore.x = ore.collectStartX + (ore.collectTargetX - ore.collectStartX) * t;
+        ore.y = ore.collectStartY + (ore.collectTargetY - ore.collectStartY) * t;
+        ore.rotation += ore.spin * 2 * dt;
+        if (t >= 1) {
+          ore.collected = true;
+        }
+        continue;
+      }
 
       const dist = Math.hypot(ore.x, ore.y);
 
@@ -132,9 +151,8 @@ class OreSystem {
         }
       }
 
-      // 5. Detect entry into designated outer collector zones (Left = HEAVY, Right = LIGHT)
-      if (newDist > 142 && ore.y > 24) {
-        ore.collected = true;
+      // 5. Collision detection with outer collector ring zones (Left = HEAVY, Right = LIGHT)
+      if (newDist > 112 && ore.y > 10) {
         const inLeftChute = ore.x < 0;
         const isCorrect =
           (ore.type === OreType.HEAVY && inLeftChute) ||
@@ -142,8 +160,15 @@ class OreSystem {
 
         if (isCorrect) {
           correct += 1;
+          ore.collecting = true;
+          ore.collectProgress = 0;
+          ore.collectStartX = ore.x;
+          ore.collectStartY = ore.y;
+          ore.collectTargetX = inLeftChute ? -185 : 185;
+          ore.collectTargetY = 115;
           this._spawnEffect(ore.x, ore.y, true);
-        } else {
+        } else if (newDist > 136) {
+          ore.collected = true;
           incorrect += 1;
           this._spawnEffect(ore.x, ore.y, false);
         }
@@ -281,6 +306,11 @@ class OreSystem {
   _drawOre(ctx, ore) {
     ctx.save();
     ctx.translate(ore.x, ore.y);
+    if (ore.collecting) {
+      const s = Math.max(0.1, 1 - ore.collectProgress * 0.85);
+      ctx.scale(s, s);
+      ctx.globalAlpha = Math.max(0, 1 - ore.collectProgress * 0.6);
+    }
     ctx.rotate(ore.rotation);
 
     if (ore.type === OreType.HEAVY) {

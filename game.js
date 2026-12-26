@@ -35,6 +35,7 @@ class BonsaiCentrifuge {
     this.leftChuteCount = 0;
     this.rightChuteCount = 0;
     this.chuteCapacity = 6;
+    this.chuteTarget = 4;
     this.timerSeconds = 120;
     this.levelElapsed = 0;
 
@@ -167,12 +168,13 @@ class BonsaiCentrifuge {
           this.remainingOre = Math.max(0, this.remainingOre - processed);
         }
 
-        if (this.remainingOre <= 0) {
-          const target = Math.ceil(this.oreSystem.totalToSpawn * 0.6);
-          this.setState(
-            this.collectedOre >= target ? GameState.LEVEL_COMPLETE : GameState.GAME_OVER
-          );
-        } else if (this.timerSeconds <= 0) {
+        const bothTargetsMet =
+          this.leftChuteCount >= this.chuteTarget &&
+          this.rightChuteCount >= this.chuteTarget;
+
+        if (bothTargetsMet) {
+          this.setState(GameState.LEVEL_COMPLETE);
+        } else if (this.remainingOre <= 0 || this.timerSeconds <= 0) {
           this.setState(GameState.GAME_OVER);
         }
         break;
@@ -289,14 +291,33 @@ class BonsaiCentrifuge {
         break;
 
       case GameState.LEVEL_COMPLETE:
-        this._renderOverlay(
-          'LEVEL COMPLETE',
-          'Press ENTER or SPACE to Continue'
-        );
+        this.ui.renderLevelComplete(ctx, width, height, {
+          level: this.currentLevel,
+          leftChute: this.leftChuteCount,
+          rightChute: this.rightChuteCount,
+          chuteTarget: this.chuteTarget,
+          timeRemaining: this.timerSeconds,
+          time: this.elapsedTime,
+          onContinue: () => this.startLevel(this.currentLevel + 1),
+          onMainMenu: () => {
+            this.menuSubState = 'MAIN';
+            this.setState(GameState.MENU);
+          },
+        });
         break;
 
       case GameState.GAME_OVER:
-        this._renderOverlay('GAME OVER', 'Press ENTER or SPACE to Retry');
+        this.ui.renderGameOver(ctx, width, height, {
+          level: this.currentLevel,
+          leftChute: this.leftChuteCount,
+          rightChute: this.rightChuteCount,
+          chuteTarget: this.chuteTarget,
+          onRetry: () => this.startLevel(this.currentLevel),
+          onMainMenu: () => {
+            this.menuSubState = 'MAIN';
+            this.setState(GameState.MENU);
+          },
+        });
         break;
     }
   }
@@ -308,6 +329,7 @@ class BonsaiCentrifuge {
     this.leftChuteCount = 0;
     this.rightChuteCount = 0;
     this.chuteCapacity = Math.ceil(this.remainingOre / 2);
+    this.chuteTarget = level === 1 ? 4 : Math.max(4, Math.ceil(this.chuteCapacity * 0.75));
     this.timerSeconds = level === 1 ? 120 : 90;
     this.levelElapsed = 0;
     this.oreSystem.spawnInterval = level === 1 ? 1.1 : 0.85;

@@ -55,6 +55,7 @@ class OreSystem {
       radius: isHeavy ? 10 : 8,
       collected: false,
       collecting: false,
+      processed: false,
       collectProgress: 0,
       collectStartX: 0,
       collectStartY: 0,
@@ -165,7 +166,8 @@ class OreSystem {
       }
 
       // 5. Collision detection with outer collector ring zones (Left = HEAVY, Right = LIGHT)
-      if (newDist > 112 && ore.y > 10) {
+      if (!ore.processed && newDist > 112 && ore.y > 10) {
+        ore.processed = true;
         const inLeftChute = ore.x < 0;
         const isCorrect =
           (ore.type === OreType.HEAVY && inLeftChute) ||
@@ -181,15 +183,21 @@ class OreSystem {
           ore.collectTargetX = inLeftChute ? -185 : 185;
           ore.collectTargetY = 115;
           this._spawnEffect(ore.x, ore.y, true);
-        } else if (newDist > 136) {
+        } else {
           ore.collected = true;
           incorrect += 1;
           this._spawnEffect(ore.x, ore.y, false);
         }
+      } else if (!ore.processed && (newDist > 260 || ore.y > 220)) {
+        // Out-of-bounds ore loss
+        ore.processed = true;
+        ore.collected = true;
+        incorrect += 1;
       }
     }
 
-    // 6. Pairwise ore-to-ore collision resolution
+    // 6. Pairwise ore-to-ore collision resolution (2 iterations for stability)
+    this._resolveOreCollisions();
     this._resolveOreCollisions();
 
     // 7. Update visual effects

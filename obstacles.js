@@ -37,6 +37,7 @@ class BranchObstacleSystem {
       knot.state = 'DORMANT';
       knot.growth = 0;
       knot.enabled = level > 1 || idx === 0;
+      knot.cycleDuration = level >= 2 ? 6.5 : 9.0;
     });
   }
 

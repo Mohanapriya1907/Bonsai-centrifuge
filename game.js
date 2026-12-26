@@ -251,7 +251,7 @@ class BonsaiCentrifuge {
           remainingOre: this.remainingOre,
           leftChute: this.leftChuteCount,
           rightChute: this.rightChuteCount,
-          chuteCapacity: this.chuteCapacity,
+          chuteTarget: this.chuteTarget,
           timerSeconds: this.timerSeconds,
           onPause: () => this.setState(GameState.PAUSED),
         });
@@ -277,7 +277,7 @@ class BonsaiCentrifuge {
           remainingOre: this.remainingOre,
           leftChute: this.leftChuteCount,
           rightChute: this.rightChuteCount,
-          chuteCapacity: this.chuteCapacity,
+          chuteTarget: this.chuteTarget,
           timerSeconds: this.timerSeconds,
           onPause: () => {},
         });

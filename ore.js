@@ -18,6 +18,8 @@ class OreSystem {
     this.spawnTimer = 0;
     this.spawnInterval = 0.85; // seconds between spawns
     this.splitSupply = false;
+    this.activeLane = 'LEFT';
+    this.lanePulse = 0;
   }
 
   /**
@@ -38,12 +40,15 @@ class OreSystem {
   spawnOre() {
     const isHeavy = Math.random() < (this.splitSupply ? 0.55 : 0.5);
     const type = isHeavy ? OreType.HEAVY : OreType.LIGHT;
-    const laneOffset = this.splitSupply ? (this.spawnedCount % 2 === 0 ? -46 : 46) : 0;
+    const laneIndex = this.spawnedCount % 2;
+    const laneOffset = this.splitSupply ? (laneIndex === 0 ? -46 : 46) : 0;
+    this.activeLane = laneIndex === 0 ? 'LEFT' : 'RIGHT';
+    this.lanePulse = 0.5;
 
     this.ores.push({
-      x: laneOffset + (Math.random() - 0.5) * 18,
+      x: laneOffset + (Math.random() - 0.5) * 14,
       y: -158,
-      vx: (Math.random() - 0.5) * 18,
+      vx: this.splitSupply ? (laneIndex === 0 ? 12 : -12) : (Math.random() - 0.5) * 18,
       vy: 45 + Math.random() * 20,
       type,
       density: isHeavy ? 1.0 : 0.45,
@@ -67,6 +72,10 @@ class OreSystem {
    * Returns { correct, incorrect } counts for this frame.
    */
   update(dt, angularVelocity) {
+    if (this.lanePulse > 0) {
+      this.lanePulse = Math.max(0, this.lanePulse - dt);
+    }
+
     // Handle spawning from input supply
     if (this.spawnedCount < this.totalToSpawn) {
       this.spawnTimer -= dt;
@@ -288,13 +297,20 @@ class OreSystem {
   }
 
   _drawInputSupply(ctx) {
-    const offsets = this.splitSupply ? [-46, 46] : [0];
-    for (const ox of offsets) {
+    const lanes = this.splitSupply
+      ? [
+          { ox: -46, id: 'LEFT' },
+          { ox: 46, id: 'RIGHT' },
+        ]
+      : [{ ox: 0, id: 'LEFT' }];
+
+    for (const lane of lanes) {
+      const isActive = this.lanePulse > 0 && (!this.splitSupply || this.activeLane === lane.id);
       ctx.save();
-      ctx.translate(ox, 0);
+      ctx.translate(lane.ox, 0);
       ctx.fillStyle = '#754d30';
-      ctx.strokeStyle = '#3d2716';
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = isActive ? '#f5b873' : '#3d2716';
+      ctx.lineWidth = isActive ? 3.5 : 2.5;
 
       ctx.beginPath();
       ctx.moveTo(-24, -182);
@@ -305,7 +321,7 @@ class OreSystem {
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#c9973e';
+      ctx.fillStyle = isActive ? '#f5b873' : '#c9973e';
       ctx.fillRect(-26, -186, 52, 6);
       ctx.strokeRect(-26, -186, 52, 6);
       ctx.restore();

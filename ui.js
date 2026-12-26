@@ -228,7 +228,7 @@ class GameUI {
   /**
    * Renders the in-game HUD: Level, Collected/Remaining Ore, Dual Chute Progress, Balance, Timer, and Pause button.
    */
-  renderHUD(ctx, width, height, { level, collectedOre, remainingOre, leftChute, rightChute, chuteCapacity, timerSeconds, onPause }) {
+  renderHUD(ctx, width, height, { level, collectedOre, remainingOre, leftChute, rightChute, chuteTarget, timerSeconds, onPause }) {
     this.beginFrame();
 
     const pad = 16;
@@ -261,13 +261,14 @@ class GameUI {
       const barW = Math.min(130, Math.max(80, (width - 560) / 2));
 
       // Left Chute (HEAVY)
+      const leftDone = leftChute >= chuteTarget;
       ctx.fillStyle = '#6e3410';
       ctx.font = 'bold 12px sans-serif';
-      ctx.fillText(`Heavy (L): ${leftChute}/${chuteCapacity}`, dualX, midY - 13);
+      ctx.fillText(`Heavy (L): ${leftChute}/${chuteTarget}${leftDone ? ' ✓' : ''}`, dualX, midY - 13);
       ctx.fillStyle = '#d3cbb5';
       this._roundRect(ctx, dualX, midY + 2, barW, 11, 5);
       ctx.fill();
-      const leftRatio = Math.min(1, leftChute / Math.max(1, chuteCapacity));
+      const leftRatio = Math.min(1, leftChute / Math.max(1, chuteTarget));
       if (leftRatio > 0) {
         ctx.fillStyle = '#d97736';
         this._roundRect(ctx, dualX, midY + 2, Math.max(10, barW * leftRatio), 11, 5);
@@ -276,12 +277,13 @@ class GameUI {
 
       // Right Chute (LIGHT)
       const rightX = dualX + barW + 18;
+      const rightDone = rightChute >= chuteTarget;
       ctx.fillStyle = '#1f5e39';
-      ctx.fillText(`Light (R): ${rightChute}/${chuteCapacity}`, rightX, midY - 13);
+      ctx.fillText(`Light (R): ${rightChute}/${chuteTarget}${rightDone ? ' ✓' : ''}`, rightX, midY - 13);
       ctx.fillStyle = '#d3cbb5';
       this._roundRect(ctx, rightX, midY + 2, barW, 11, 5);
       ctx.fill();
-      const rightRatio = Math.min(1, rightChute / Math.max(1, chuteCapacity));
+      const rightRatio = Math.min(1, rightChute / Math.max(1, chuteTarget));
       if (rightRatio > 0) {
         ctx.fillStyle = '#4eb87a';
         this._roundRect(ctx, rightX, midY + 2, Math.max(10, barW * rightRatio), 11, 5);

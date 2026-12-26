@@ -356,10 +356,8 @@ class CentrifugeMachinery {
     ctx.fillStyle = 'rgba(45, 68, 49, 0.9)';
     ctx.strokeStyle = '#d4a64a';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, boxW, boxH, 8);
-    ctx.fill();
-    ctx.stroke();
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.strokeRect(bx, by, boxW, boxH);
 
     ctx.fillStyle = '#fdfaf2';
     ctx.textAlign = 'center';

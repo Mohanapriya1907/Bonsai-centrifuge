@@ -68,6 +68,16 @@ class BonsaiCentrifuge {
         this.sound.playClick();
       }
     });
+    this.canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        const rect = this.canvas.getBoundingClientRect();
+        const touch = e.touches[0];
+        if (this.ui.handleMouseDown(touch.clientX - rect.left, touch.clientY - rect.top)) {
+          e.preventDefault();
+          this.sound.playClick();
+        }
+      }
+    }, { passive: false });
     this.canvas.addEventListener('wheel', (e) => {
       if (this.state === GameState.PLAYING) {
         e.preventDefault();

@@ -200,6 +200,11 @@ class OreSystem {
     this._resolveOreCollisions();
     this._resolveOreCollisions();
 
+    // Prune fully collected ores to keep particle array small
+    if (this.ores.length > 24) {
+      this.ores = this.ores.filter((o) => !o.collected);
+    }
+
     // 7. Update visual effects
     for (let i = this.effects.length - 1; i >= 0; i--) {
       const fx = this.effects[i];

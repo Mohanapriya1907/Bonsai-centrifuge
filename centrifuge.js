@@ -12,6 +12,7 @@ class CentrifugeMachinery {
     this.minSpeed = 0.3;
     this.maxSpeed = 3.2;
     this.compartments = 6;
+    this.level = 1;
 
     // Visual feedback state
     this.feedbackText = '';
@@ -33,8 +34,12 @@ class CentrifugeMachinery {
   }
 
   /**
-   * Sets rotation direction (1 = clockwise, -1 = counter-clockwise) with visual feedback.
+   * Configures centrifuge appearance/compartments for the given level.
    */
+  setLevel(level) {
+    this.level = level;
+    this.compartments = level >= 2 ? 8 : 6;
+  }
   setDirection(dir) {
     const nextDir = dir >= 0 ? 1 : -1;
     if (this.direction !== nextDir) {
@@ -232,7 +237,7 @@ class CentrifugeMachinery {
       const a1 = a0 + step;
 
       if (i % 2 === 0) {
-        ctx.fillStyle = 'rgba(92, 145, 77, 0.14)';
+        ctx.fillStyle = this.level >= 2 ? 'rgba(78, 130, 145, 0.16)' : 'rgba(92, 145, 77, 0.14)';
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.arc(0, 0, drumR - 4, a0, a1);

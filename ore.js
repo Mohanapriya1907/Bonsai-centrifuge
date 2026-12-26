@@ -17,28 +17,31 @@ class OreSystem {
     this.spawnedCount = 0;
     this.spawnTimer = 0;
     this.spawnInterval = 0.85; // seconds between spawns
+    this.splitSupply = false;
   }
 
   /**
    * Resets the ore system for a new level.
    */
-  reset(totalOreCount) {
+  reset(totalOreCount, splitSupply = false) {
     this.ores = [];
     this.effects = [];
     this.totalToSpawn = totalOreCount;
     this.spawnedCount = 0;
     this.spawnTimer = 0.2; // Spawn first ore quickly
+    this.splitSupply = splitSupply;
   }
 
   /**
-   * Spawns a single ore particle from the top input supply area.
+   * Spawns a single ore particle from the input supply area (single or split lanes).
    */
   spawnOre() {
-    const isHeavy = Math.random() < 0.5;
+    const isHeavy = Math.random() < (this.splitSupply ? 0.55 : 0.5);
     const type = isHeavy ? OreType.HEAVY : OreType.LIGHT;
+    const laneOffset = this.splitSupply ? (this.spawnedCount % 2 === 0 ? -46 : 46) : 0;
 
     this.ores.push({
-      x: (Math.random() - 0.5) * 26,
+      x: laneOffset + (Math.random() - 0.5) * 18,
       y: -158,
       vx: (Math.random() - 0.5) * 18,
       vy: 45 + Math.random() * 20,
@@ -285,24 +288,28 @@ class OreSystem {
   }
 
   _drawInputSupply(ctx) {
-    ctx.save();
-    ctx.fillStyle = '#754d30';
-    ctx.strokeStyle = '#3d2716';
-    ctx.lineWidth = 2.5;
+    const offsets = this.splitSupply ? [-46, 46] : [0];
+    for (const ox of offsets) {
+      ctx.save();
+      ctx.translate(ox, 0);
+      ctx.fillStyle = '#754d30';
+      ctx.strokeStyle = '#3d2716';
+      ctx.lineWidth = 2.5;
 
-    ctx.beginPath();
-    ctx.moveTo(-28, -182);
-    ctx.lineTo(28, -182);
-    ctx.lineTo(18, -148);
-    ctx.lineTo(-18, -148);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-24, -182);
+      ctx.lineTo(24, -182);
+      ctx.lineTo(15, -148);
+      ctx.lineTo(-15, -148);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.fillStyle = '#c9973e';
-    ctx.fillRect(-30, -186, 60, 6);
-    ctx.strokeRect(-30, -186, 60, 6);
-    ctx.restore();
+      ctx.fillStyle = '#c9973e';
+      ctx.fillRect(-26, -186, 52, 6);
+      ctx.strokeRect(-26, -186, 52, 6);
+      ctx.restore();
+    }
   }
 
   _drawOre(ctx, ore) {

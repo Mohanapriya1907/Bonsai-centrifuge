@@ -325,15 +325,16 @@ class BonsaiCentrifuge {
   startLevel(level) {
     this.currentLevel = level;
     this.collectedOre = 0;
-    this.remainingOre = level === 1 ? 10 : 10 + level * 2;
+    this.remainingOre = level === 1 ? 10 : 12 + level * 2;
     this.leftChuteCount = 0;
     this.rightChuteCount = 0;
     this.chuteCapacity = Math.ceil(this.remainingOre / 2);
-    this.chuteTarget = level === 1 ? 4 : Math.max(4, Math.ceil(this.chuteCapacity * 0.75));
-    this.timerSeconds = level === 1 ? 120 : 90;
+    this.chuteTarget = level === 1 ? 4 : Math.max(5, Math.ceil(this.chuteCapacity * 0.75));
+    this.timerSeconds = level === 1 ? 120 : Math.max(60, 90 - (level - 1) * 15);
     this.levelElapsed = 0;
-    this.oreSystem.spawnInterval = level === 1 ? 1.1 : 0.85;
-    this.oreSystem.reset(this.remainingOre);
+    this.centrifuge.setLevel(level);
+    this.oreSystem.spawnInterval = level === 1 ? 1.1 : 0.72;
+    this.oreSystem.reset(this.remainingOre, level >= 2);
     this.obstacles.reset(level);
     this.setState(GameState.PLAYING);
   }

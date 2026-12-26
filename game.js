@@ -59,6 +59,12 @@ class BonsaiCentrifuge {
       const rect = this.canvas.getBoundingClientRect();
       this.ui.handleMouseDown(e.clientX - rect.left, e.clientY - rect.top);
     });
+    this.canvas.addEventListener('wheel', (e) => {
+      if (this.state === GameState.PLAYING) {
+        e.preventDefault();
+        this.centrifuge.adjustSpeed(e.deltaY < 0 ? 0.25 : -0.25);
+      }
+    }, { passive: false });
   }
 
   resize() {
@@ -95,6 +101,16 @@ class BonsaiCentrifuge {
         this.setState(GameState.PAUSED);
       } else if (this.state === GameState.PAUSED) {
         this.setState(GameState.PLAYING);
+      }
+    } else if (this.state === GameState.PLAYING) {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        this.centrifuge.setDirection(-1);
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        this.centrifuge.setDirection(1);
+      } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+        this.centrifuge.adjustSpeed(0.25);
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        this.centrifuge.adjustSpeed(-0.25);
       }
     }
   }
@@ -213,6 +229,16 @@ class BonsaiCentrifuge {
           chuteProgress: this.chuteProgress,
           timerSeconds: this.timerSeconds,
           onPause: () => this.setState(GameState.PAUSED),
+        });
+        this.ui.renderCentrifugeControls(ctx, width, height, {
+          direction: this.centrifuge.direction,
+          speed: this.centrifuge.speed,
+          minSpeed: this.centrifuge.minSpeed,
+          maxSpeed: this.centrifuge.maxSpeed,
+          onCCW: () => this.centrifuge.setDirection(-1),
+          onCW: () => this.centrifuge.setDirection(1),
+          onSlower: () => this.centrifuge.adjustSpeed(-0.25),
+          onFaster: () => this.centrifuge.adjustSpeed(0.25),
         });
         break;
 

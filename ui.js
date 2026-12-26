@@ -303,6 +303,79 @@ class GameUI {
   }
 
   /**
+   * Renders bottom-center mouse controls for centrifuge direction and rotation strength.
+   */
+  renderCentrifugeControls(ctx, width, height, { direction, speed, minSpeed, maxSpeed, onCCW, onCW, onSlower, onFaster }) {
+    const barW = Math.min(400, width - 32);
+    const barH = 48;
+    const barX = (width - barW) / 2;
+    const barY = height - barH - 16;
+
+    ctx.fillStyle = 'rgba(244, 238, 220, 0.9)';
+    ctx.strokeStyle = '#6d513b';
+    ctx.lineWidth = 2;
+    this._roundRect(ctx, barX, barY, barW, barH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    const btnY = barY + 6;
+    const btnH = 36;
+
+    // CCW Button
+    this._drawButton(
+      ctx,
+      'ctrl_ccw',
+      barX + 8,
+      btnY,
+      64,
+      btnH,
+      '◄ CCW',
+      direction < 0 ? '#5c914d' : '#4e6f7d',
+      direction < 0 ? '#6fa85e' : '#5f8494',
+      onCCW
+    );
+
+    // Slower Button
+    this._drawButton(ctx, 'ctrl_slower', barX + 80, btnY, 38, btnH, '-', '#755941', '#8c6b4f', onSlower);
+
+    // Speed bar & label
+    const trackX = barX + 126;
+    const trackW = barW - 252;
+    const ratio = (speed - minSpeed) / (maxSpeed - minSpeed);
+
+    ctx.fillStyle = '#d3cbb5';
+    this._roundRect(ctx, trackX, barY + 26, trackW, 10, 5);
+    ctx.fill();
+
+    ctx.fillStyle = '#c9973e';
+    this._roundRect(ctx, trackX, barY + 26, Math.max(10, trackW * ratio), 10, 5);
+    ctx.fill();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#2d4431';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`Speed: ${speed.toFixed(1)}`, trackX + trackW / 2, barY + 15);
+
+    // Faster Button
+    this._drawButton(ctx, 'ctrl_faster', barX + barW - 118, btnY, 38, btnH, '+', '#755941', '#8c6b4f', onFaster);
+
+    // CW Button
+    this._drawButton(
+      ctx,
+      'ctrl_cw',
+      barX + barW - 72,
+      btnY,
+      64,
+      btnH,
+      'CW ►',
+      direction > 0 ? '#5c914d' : '#4e6f7d',
+      direction > 0 ? '#6fa85e' : '#5f8494',
+      onCW
+    );
+  }
+
+  /**
    * Renders the Pause overlay with Resume and Main Menu buttons.
    */
   renderPauseOverlay(ctx, width, height, { onResume, onMainMenu }) {

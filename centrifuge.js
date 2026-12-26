@@ -7,23 +7,56 @@
 class CentrifugeMachinery {
   constructor() {
     this.angle = 0;
-    this.angularVelocity = 1.1; // radians/sec (positive = clockwise, negative = counter-clockwise)
+    this.speed = 1.1; // magnitude in rad/s
+    this.direction = 1; // 1 = clockwise, -1 = counter-clockwise
+    this.minSpeed = 0.3;
+    this.maxSpeed = 3.2;
     this.compartments = 6;
+
+    // Visual feedback state
+    this.feedbackText = '';
+    this.feedbackTimer = 0;
+  }
+
+  get angularVelocity() {
+    return this.speed * this.direction;
   }
 
   /**
-   * Updates the centrifuge drum rotation.
+   * Updates the centrifuge drum rotation and feedback timer.
    */
   update(dt) {
     this.angle = (this.angle + this.angularVelocity * dt) % (Math.PI * 2);
+    if (this.feedbackTimer > 0) {
+      this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
+    }
   }
 
   /**
-   * Toggles or sets rotation direction.
+   * Sets rotation direction (1 = clockwise, -1 = counter-clockwise) with visual feedback.
    */
   setDirection(dir) {
-    const speed = Math.abs(this.angularVelocity);
-    this.angularVelocity = dir >= 0 ? speed : -speed;
+    const nextDir = dir >= 0 ? 1 : -1;
+    if (this.direction !== nextDir) {
+      this.direction = nextDir;
+      this._triggerFeedback(nextDir > 0 ? 'CLOCKWISE ►' : '◄ COUNTER-CLOCKWISE');
+    }
+  }
+
+  /**
+   * Adjusts rotation strength by delta rad/s, clamped to [minSpeed, maxSpeed].
+   */
+  adjustSpeed(delta) {
+    const prev = this.speed;
+    this.speed = Math.max(this.minSpeed, Math.min(this.maxSpeed, +(this.speed + delta).toFixed(2)));
+    if (this.speed !== prev) {
+      this._triggerFeedback(`SPEED: ${this.speed.toFixed(1)} rad/s`);
+    }
+  }
+
+  _triggerFeedback(text) {
+    this.feedbackText = text;
+    this.feedbackTimer = 1.1;
   }
 
   /**
@@ -43,6 +76,7 @@ class CentrifugeMachinery {
     this._drawRotatingDrum(ctx);
     this._drawDirectionIndicators(ctx, time);
     this._drawCenterHub(ctx);
+    this._drawFeedbackBadge(ctx);
 
     ctx.restore();
   }
@@ -257,5 +291,38 @@ class CentrifugeMachinery {
     ctx.arc(0, 0, 20, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  }
+
+  /**
+   * Draws a fading visual feedback badge above the centrifuge when direction or speed changes.
+   */
+  _drawFeedbackBadge(ctx) {
+    if (this.feedbackTimer <= 0 || !this.feedbackText) return;
+
+    const alpha = Math.min(1, this.feedbackTimer / 0.4);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    ctx.font = 'bold 14px sans-serif';
+    const textW = ctx.measureText(this.feedbackText).width;
+    const boxW = textW + 28;
+    const boxH = 30;
+    const bx = -boxW / 2;
+    const by = -218;
+
+    ctx.fillStyle = 'rgba(45, 68, 49, 0.9)';
+    ctx.strokeStyle = '#d4a64a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fdfaf2';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.feedbackText, 0, by + boxH / 2);
+
+    ctx.restore();
   }
 }

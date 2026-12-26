@@ -40,6 +40,17 @@ class CentrifugeMachinery {
     this.level = level;
     this.compartments = level >= 2 ? 8 : 6;
   }
+
+  /**
+   * Resets machinery rotation, speed, and feedback state.
+   */
+  reset() {
+    this.angle = 0;
+    this.speed = 1.1;
+    this.direction = 1;
+    this.feedbackText = '';
+    this.feedbackTimer = 0;
+  }
   setDirection(dir) {
     const nextDir = dir >= 0 ? 1 : -1;
     if (this.direction !== nextDir) {

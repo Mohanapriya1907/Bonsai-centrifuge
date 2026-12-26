@@ -492,16 +492,16 @@ class GameUI {
   }
 
   /**
-   * Renders the Game Over summary screen with Retry and Main Menu buttons.
+   * Renders the Game Over summary screen with failure reason, Retry, and Main Menu buttons.
    */
-  renderGameOver(ctx, width, height, { level, leftChute, rightChute, chuteTarget, onRetry, onMainMenu }) {
+  renderGameOver(ctx, width, height, { level, leftChute, rightChute, chuteTarget, failReason, onRetry, onMainMenu }) {
     this.beginFrame();
 
     ctx.fillStyle = 'rgba(20, 30, 22, 0.6)';
     ctx.fillRect(0, 0, width, height);
 
-    const cardW = Math.min(400, width - 40);
-    const cardH = 290;
+    const cardW = Math.min(420, width - 40);
+    const cardH = 310;
     const cardX = (width - cardW) / 2;
     const cardY = (height - cardH) / 2;
 
@@ -511,29 +511,33 @@ class GameUI {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#7a2e2e';
     ctx.font = 'bold 26px sans-serif';
-    ctx.fillText('LEVEL INCOMPLETE', width / 2, cardY + 46);
+    ctx.fillText('LEVEL INCOMPLETE', width / 2, cardY + 44);
+
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillStyle = '#9c3d3d';
+    ctx.fillText(failReason || 'Targets not met', width / 2, cardY + 78);
 
     ctx.font = '15px sans-serif';
     ctx.fillStyle = '#3b4f3e';
-    ctx.fillText(`Target: ${chuteTarget} per chute`, width / 2, cardY + 94);
-    ctx.fillText(`Heavy (L): ${leftChute}  |  Light (R): ${rightChute}`, width / 2, cardY + 122);
+    ctx.fillText(`Target: ${chuteTarget} per chute`, width / 2, cardY + 114);
+    ctx.fillText(`Heavy (L): ${leftChute}  |  Light (R): ${rightChute}`, width / 2, cardY + 142);
 
     const btnW = cardW - 72;
-    this._drawButton(ctx, 'retry_level', cardX + 36, cardY + 166, btnW, 44, `Retry Level ${level}`, '#5c914d', '#6fa85e', onRetry);
-    this._drawButton(ctx, 'gameover_menu', cardX + 36, cardY + 222, btnW, 42, 'Main Menu', '#755941', '#8c6b4f', onMainMenu);
+    this._drawButton(ctx, 'retry_level', cardX + 36, cardY + 184, btnW, 44, `Retry Level ${level}`, '#5c914d', '#6fa85e', onRetry);
+    this._drawButton(ctx, 'gameover_menu', cardX + 36, cardY + 240, btnW, 42, 'Main Menu', '#755941', '#8c6b4f', onMainMenu);
   }
 
   /**
-   * Renders the Pause overlay with Resume and Main Menu buttons.
+   * Renders the Pause overlay with Resume, Restart, and Main Menu buttons.
    */
-  renderPauseOverlay(ctx, width, height, { onResume, onMainMenu }) {
+  renderPauseOverlay(ctx, width, height, { onResume, onRestart, onMainMenu }) {
     this.beginFrame();
 
     ctx.fillStyle = 'rgba(20, 30, 22, 0.55)';
     ctx.fillRect(0, 0, width, height);
 
     const cardW = Math.min(340, width - 40);
-    const cardH = 220;
+    const cardH = 276;
     const cardX = (width - cardW) / 2;
     const cardY = (height - cardH) / 2;
 
@@ -546,8 +550,9 @@ class GameUI {
     ctx.fillText('PAUSED', width / 2, cardY + 48);
 
     const btnW = cardW - 72;
-    this._drawButton(ctx, 'resume', cardX + 36, cardY + 90, btnW, 44, 'Resume', '#5c914d', '#6fa85e', onResume);
-    this._drawButton(ctx, 'main_menu', cardX + 36, cardY + 148, btnW, 44, 'Main Menu', '#755941', '#8c6b4f', onMainMenu);
+    this._drawButton(ctx, 'resume', cardX + 36, cardY + 88, btnW, 44, 'Resume', '#5c914d', '#6fa85e', onResume);
+    this._drawButton(ctx, 'pause_restart', cardX + 36, cardY + 144, btnW, 44, 'Restart Level', '#4e6f7d', '#5f8494', onRestart);
+    this._drawButton(ctx, 'main_menu', cardX + 36, cardY + 200, btnW, 44, 'Main Menu', '#755941', '#8c6b4f', onMainMenu);
   }
 
   _drawPanel(ctx, x, y, w, h) {

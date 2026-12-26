@@ -39,6 +39,7 @@ class BonsaiCentrifuge {
     this.chuteTarget = 4;
     this.timerSeconds = 120;
     this.levelElapsed = 0;
+    this.failReason = '';
 
     this.width = 0;
     this.height = 0;
@@ -111,6 +112,8 @@ class BonsaiCentrifuge {
       } else if (this.state === GameState.PAUSED) {
         this.setState(GameState.PLAYING);
       }
+    } else if (e.code === 'KeyR' && this.state !== GameState.MENU) {
+      this.startLevel(this.currentLevel);
     } else if (this.state === GameState.PLAYING) {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         this.centrifuge.setDirection(-1);
@@ -190,7 +193,12 @@ class BonsaiCentrifuge {
         if (bothTargetsMet) {
           this.sound.playLevelComplete();
           this.setState(GameState.LEVEL_COMPLETE);
-        } else if (this.remainingOre <= 0 || this.timerSeconds <= 0) {
+        } else if (this.timerSeconds <= 0) {
+          this.failReason = 'Time Expired!';
+          this.sound.playGameOver();
+          this.setState(GameState.GAME_OVER);
+        } else if (this.remainingOre <= 0) {
+          this.failReason = 'Out of Ore — Chute Targets Not Met!';
           this.sound.playGameOver();
           this.setState(GameState.GAME_OVER);
         }
@@ -301,6 +309,7 @@ class BonsaiCentrifuge {
         });
         this.ui.renderPauseOverlay(ctx, width, height, {
           onResume: () => this.setState(GameState.PLAYING),
+          onRestart: () => this.startLevel(this.currentLevel),
           onMainMenu: () => {
             this.menuSubState = 'MAIN';
             this.setState(GameState.MENU);
@@ -330,6 +339,7 @@ class BonsaiCentrifuge {
           leftChute: this.leftChuteCount,
           rightChute: this.rightChuteCount,
           chuteTarget: this.chuteTarget,
+          failReason: this.failReason,
           onRetry: () => this.startLevel(this.currentLevel),
           onMainMenu: () => {
             this.menuSubState = 'MAIN';
@@ -350,6 +360,8 @@ class BonsaiCentrifuge {
     this.chuteTarget = level === 1 ? 4 : Math.max(5, Math.ceil(this.chuteCapacity * 0.75));
     this.timerSeconds = level === 1 ? 120 : Math.max(60, 90 - (level - 1) * 15);
     this.levelElapsed = 0;
+    this.failReason = '';
+    this.centrifuge.reset();
     this.centrifuge.setLevel(level);
     this.oreSystem.spawnInterval = level === 1 ? 1.1 : 0.72;
     this.oreSystem.reset(this.remainingOre, level >= 2);

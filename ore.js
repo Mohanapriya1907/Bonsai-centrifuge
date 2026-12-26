@@ -73,7 +73,8 @@ class OreSystem {
       }
     }
 
-    let correct = 0;
+    let leftCorrect = 0;
+    let rightCorrect = 0;
     let incorrect = 0;
     const drumInnerR = 102;
     const spinSpeedSq = angularVelocity * angularVelocity;
@@ -159,7 +160,8 @@ class OreSystem {
           (ore.type === OreType.LIGHT && !inLeftChute);
 
         if (isCorrect) {
-          correct += 1;
+          if (inLeftChute) leftCorrect += 1;
+          else rightCorrect += 1;
           ore.collecting = true;
           ore.collectProgress = 0;
           ore.collectStartX = ore.x;
@@ -188,7 +190,7 @@ class OreSystem {
       }
     }
 
-    return { correct, incorrect };
+    return { leftCorrect, rightCorrect, incorrect };
   }
 
   _spawnEffect(x, y, isSuccess) {

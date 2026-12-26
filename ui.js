@@ -226,16 +226,16 @@ class GameUI {
   }
 
   /**
-   * Renders the in-game HUD: Level, Collected Ore, Remaining Ore, Chute Progress, Timer, and Pause button.
+   * Renders the in-game HUD: Level, Collected/Remaining Ore, Dual Chute Progress, Balance, Timer, and Pause button.
    */
-  renderHUD(ctx, width, height, { level, collectedOre, remainingOre, chuteProgress, timerSeconds, onPause }) {
+  renderHUD(ctx, width, height, { level, collectedOre, remainingOre, leftChute, rightChute, chuteCapacity, timerSeconds, onPause }) {
     this.beginFrame();
 
     const pad = 16;
-    const barH = 54;
+    const barH = 62;
 
     // Top HUD bar background
-    ctx.fillStyle = 'rgba(244, 238, 220, 0.9)';
+    ctx.fillStyle = 'rgba(244, 238, 220, 0.92)';
     ctx.strokeStyle = '#6d513b';
     ctx.lineWidth = 2;
     this._roundRect(ctx, pad, pad, width - pad * 2, barH, 12);
@@ -245,38 +245,59 @@ class GameUI {
     ctx.textBaseline = 'middle';
     const midY = pad + barH / 2;
 
-    // Level
+    // Level & Ore Counts
     ctx.textAlign = 'left';
     ctx.fillStyle = '#2d4431';
     ctx.font = 'bold 16px sans-serif';
-    ctx.fillText(`Level ${level}`, pad + 18, midY);
+    ctx.fillText(`Level ${level}`, pad + 16, midY - 11);
 
-    // Collected & Remaining Ore
-    ctx.font = '15px sans-serif';
+    ctx.font = '13px sans-serif';
     ctx.fillStyle = '#3b4f3e';
-    ctx.fillText(`Collected: ${collectedOre}`, pad + 110, midY);
-    ctx.fillText(`Remaining: ${remainingOre}`, pad + 230, midY);
+    ctx.fillText(`Collected: ${collectedOre}  |  Left: ${remainingOre}`, pad + 16, midY + 12);
 
-    // Output Chute Progress Bar
-    const chuteX = pad + 360;
-    const chuteW = Math.min(180, Math.max(90, width - 680));
-    if (width > 640) {
-      ctx.fillStyle = '#3b4f3e';
-      ctx.font = '13px sans-serif';
-      ctx.fillText('Chute', chuteX, midY - 12);
+    // Dual Output Chute Progress Bars + Balance Indicator
+    if (width > 680) {
+      const dualX = pad + 235;
+      const barW = Math.min(130, Math.max(80, (width - 560) / 2));
 
-      // Track
+      // Left Chute (HEAVY)
+      ctx.fillStyle = '#6e3410';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(`Heavy (L): ${leftChute}/${chuteCapacity}`, dualX, midY - 13);
       ctx.fillStyle = '#d3cbb5';
-      this._roundRect(ctx, chuteX, midY + 2, chuteW, 12, 6);
+      this._roundRect(ctx, dualX, midY + 2, barW, 11, 5);
       ctx.fill();
-
-      // Fill
-      const clamped = Math.max(0, Math.min(1, chuteProgress));
-      if (clamped > 0) {
-        ctx.fillStyle = '#5c914d';
-        this._roundRect(ctx, chuteX, midY + 2, Math.max(12, chuteW * clamped), 12, 6);
+      const leftRatio = Math.min(1, leftChute / Math.max(1, chuteCapacity));
+      if (leftRatio > 0) {
+        ctx.fillStyle = '#d97736';
+        this._roundRect(ctx, dualX, midY + 2, Math.max(10, barW * leftRatio), 11, 5);
         ctx.fill();
       }
+
+      // Right Chute (LIGHT)
+      const rightX = dualX + barW + 18;
+      ctx.fillStyle = '#1f5e39';
+      ctx.fillText(`Light (R): ${rightChute}/${chuteCapacity}`, rightX, midY - 13);
+      ctx.fillStyle = '#d3cbb5';
+      this._roundRect(ctx, rightX, midY + 2, barW, 11, 5);
+      ctx.fill();
+      const rightRatio = Math.min(1, rightChute / Math.max(1, chuteCapacity));
+      if (rightRatio > 0) {
+        ctx.fillStyle = '#4eb87a';
+        this._roundRect(ctx, rightX, midY + 2, Math.max(10, barW * rightRatio), 11, 5);
+        ctx.fill();
+      }
+
+      // Balance Status
+      const diff = leftChute - rightChute;
+      const balanceLabel =
+        Math.abs(diff) <= 1 ? 'BALANCED' : diff > 0 ? 'HEAVY LEADING' : 'LIGHT LEADING';
+      const balanceColor =
+        Math.abs(diff) <= 1 ? '#3d7a47' : diff > 0 ? '#b85c1e' : '#2a8552';
+
+      ctx.fillStyle = balanceColor;
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(balanceLabel, rightX + barW + 16, midY);
     }
 
     // Timer
@@ -292,7 +313,7 @@ class GameUI {
       ctx,
       'pause',
       width - pad - 92,
-      pad + 9,
+      pad + 13,
       80,
       36,
       'Pause',

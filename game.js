@@ -31,7 +31,9 @@ class BonsaiCentrifuge {
     this.soundEnabled = true;
     this.collectedOre = 0;
     this.remainingOre = 12;
-    this.chuteProgress = 0;
+    this.leftChuteCount = 0;
+    this.rightChuteCount = 0;
+    this.chuteCapacity = 6;
     this.timerSeconds = 90;
 
     this.width = 0;
@@ -148,13 +150,16 @@ class BonsaiCentrifuge {
       case GameState.PLAYING: {
         this.timerSeconds = Math.max(0, this.timerSeconds - dt);
         this.centrifuge.update(dt);
-        const { correct, incorrect } = this.oreSystem.update(dt, this.centrifuge.angularVelocity);
-        const processed = correct + incorrect;
+        const { leftCorrect, rightCorrect, incorrect } = this.oreSystem.update(
+          dt,
+          this.centrifuge.angularVelocity
+        );
+        const processed = leftCorrect + rightCorrect + incorrect;
         if (processed > 0) {
-          this.collectedOre += correct;
+          this.leftChuteCount += leftCorrect;
+          this.rightChuteCount += rightCorrect;
+          this.collectedOre = this.leftChuteCount + this.rightChuteCount;
           this.remainingOre = Math.max(0, this.remainingOre - processed);
-          const total = this.oreSystem.totalToSpawn;
-          this.chuteProgress = total > 0 ? this.collectedOre / total : 1;
         }
         break;
       }
@@ -227,7 +232,9 @@ class BonsaiCentrifuge {
           level: this.currentLevel,
           collectedOre: this.collectedOre,
           remainingOre: this.remainingOre,
-          chuteProgress: this.chuteProgress,
+          leftChute: this.leftChuteCount,
+          rightChute: this.rightChuteCount,
+          chuteCapacity: this.chuteCapacity,
           timerSeconds: this.timerSeconds,
           onPause: () => this.setState(GameState.PAUSED),
         });
@@ -248,7 +255,9 @@ class BonsaiCentrifuge {
           level: this.currentLevel,
           collectedOre: this.collectedOre,
           remainingOre: this.remainingOre,
-          chuteProgress: this.chuteProgress,
+          leftChute: this.leftChuteCount,
+          rightChute: this.rightChuteCount,
+          chuteCapacity: this.chuteCapacity,
           timerSeconds: this.timerSeconds,
           onPause: () => {},
         });
@@ -278,7 +287,9 @@ class BonsaiCentrifuge {
     this.currentLevel = level;
     this.collectedOre = 0;
     this.remainingOre = 10 + level * 2;
-    this.chuteProgress = 0;
+    this.leftChuteCount = 0;
+    this.rightChuteCount = 0;
+    this.chuteCapacity = Math.ceil(this.remainingOre / 2);
     this.timerSeconds = 90;
     this.oreSystem.reset(this.remainingOre);
     this.setState(GameState.PLAYING);

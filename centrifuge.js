@@ -86,8 +86,8 @@ class CentrifugeMachinery {
    */
   _drawOutputChutes(ctx) {
     const chuteConfigs = [
-      { dir: -1, angle: Math.PI * 0.78 }, // Left-bottom chute
-      { dir: 1, angle: Math.PI * 0.22 },  // Right-bottom chute
+      { dir: -1, angle: Math.PI * 0.78, accent: '#d97736' }, // Left-bottom chute: HEAVY
+      { dir: 1, angle: Math.PI * 0.22, accent: '#4eb87a' },  // Right-bottom chute: LIGHT
     ];
 
     for (const cfg of chuteConfigs) {
@@ -123,9 +123,9 @@ class CentrifugeMachinery {
       ctx.closePath();
       ctx.fill();
 
-      // Brass rim at chute mouth
-      ctx.fillStyle = '#c9973e';
-      ctx.strokeStyle = '#5c4218';
+      // Color-coded rim at chute mouth
+      ctx.fillStyle = cfg.accent;
+      ctx.strokeStyle = '#3d2716';
       ctx.lineWidth = 2;
       ctx.fillRect(186, -18, 8, 36);
       ctx.strokeRect(186, -18, 8, 36);

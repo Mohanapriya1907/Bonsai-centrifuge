@@ -12,6 +12,7 @@ const OreType = Object.freeze({
 class OreSystem {
   constructor() {
     this.ores = [];
+    this.effects = [];
     this.totalToSpawn = 12;
     this.spawnedCount = 0;
     this.spawnTimer = 0;
@@ -23,6 +24,7 @@ class OreSystem {
    */
   reset(totalOreCount) {
     this.ores = [];
+    this.effects = [];
     this.totalToSpawn = totalOreCount;
     this.spawnedCount = 0;
     this.spawnTimer = 0.2; // Spawn first ore quickly
@@ -52,8 +54,8 @@ class OreSystem {
   }
 
   /**
-   * Updates ore spawning, movement through the centrifuge, and collection status.
-   * Returns the number of newly collected ores this frame.
+   * Updates ore spawning, movement through the centrifuge, and separation logic.
+   * Returns { correct, incorrect } counts for this frame.
    */
   update(dt, angularVelocity) {
     // Handle spawning from input supply
@@ -65,7 +67,8 @@ class OreSystem {
       }
     }
 
-    let newlyCollected = 0;
+    let correct = 0;
+    let incorrect = 0;
     const drumInnerR = 102;
     const spinSpeedSq = angularVelocity * angularVelocity;
     const damping = Math.exp(-3.2 * dt);
@@ -94,7 +97,6 @@ class OreSystem {
         ore.vy += ty * tanAccel * dt;
 
         // 2. Radial acceleration based on density & spin speed
-        // Heavy ores settle in outer band (~84), light ores in inner band (~44)
         const targetRadius = ore.density > 0.7 ? 84 : 44;
         const radialError = targetRadius - dist;
         const radialAccel = radialError * (1.8 + spinSpeedSq * 0.9) * ore.density;
@@ -123,7 +125,6 @@ class OreSystem {
         ore.x = nx * maxR;
         ore.y = ny * maxR;
 
-        // Reflect radial velocity component with gentle restitution
         const radialVel = ore.vx * nx + ore.vy * ny;
         if (radialVel > 0) {
           ore.vx -= 1.35 * radialVel * nx;
@@ -131,17 +132,48 @@ class OreSystem {
         }
       }
 
-      // Mark collected once ore exits through the lower collector/chute zone
+      // 5. Detect entry into designated outer collector zones (Left = HEAVY, Right = LIGHT)
       if (newDist > 142 && ore.y > 24) {
         ore.collected = true;
-        newlyCollected += 1;
+        const inLeftChute = ore.x < 0;
+        const isCorrect =
+          (ore.type === OreType.HEAVY && inLeftChute) ||
+          (ore.type === OreType.LIGHT && !inLeftChute);
+
+        if (isCorrect) {
+          correct += 1;
+          this._spawnEffect(ore.x, ore.y, true);
+        } else {
+          incorrect += 1;
+          this._spawnEffect(ore.x, ore.y, false);
+        }
       }
     }
 
-    // 5. Pairwise ore-to-ore collision resolution for readable clustering
+    // 6. Pairwise ore-to-ore collision resolution
     this._resolveOreCollisions();
 
-    return newlyCollected;
+    // 7. Update visual effects
+    for (let i = this.effects.length - 1; i >= 0; i--) {
+      const fx = this.effects[i];
+      fx.age += dt;
+      fx.y -= 28 * dt;
+      if (fx.age >= fx.duration) {
+        this.effects.splice(i, 1);
+      }
+    }
+
+    return { correct, incorrect };
+  }
+
+  _spawnEffect(x, y, isSuccess) {
+    this.effects.push({
+      x,
+      y,
+      isSuccess,
+      age: 0,
+      duration: 0.75,
+    });
   }
 
   /**
@@ -197,7 +229,32 @@ class OreSystem {
       }
     }
 
+    this._drawEffects(ctx);
+
     ctx.restore();
+  }
+
+  _drawEffects(ctx) {
+    for (const fx of this.effects) {
+      const t = fx.age / fx.duration;
+      const alpha = Math.max(0, 1 - t);
+      const radius = 12 + t * 22;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = fx.isSuccess ? '#6ee08a' : '#e05a5a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = fx.isSuccess ? '#a8f0c6' : '#ff9999';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fx.isSuccess ? '+1' : '✕', fx.x, fx.y - 6);
+      ctx.restore();
+    }
   }
 
   _drawInputSupply(ctx) {

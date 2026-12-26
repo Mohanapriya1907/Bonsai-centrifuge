@@ -148,11 +148,12 @@ class BonsaiCentrifuge {
       case GameState.PLAYING: {
         this.timerSeconds = Math.max(0, this.timerSeconds - dt);
         this.centrifuge.update(dt);
-        const collectedNow = this.oreSystem.update(dt, this.centrifuge.angularVelocity);
-        if (collectedNow > 0) {
-          this.collectedOre += collectedNow;
-          this.remainingOre = Math.max(0, this.remainingOre - collectedNow);
-          const total = this.collectedOre + this.remainingOre;
+        const { correct, incorrect } = this.oreSystem.update(dt, this.centrifuge.angularVelocity);
+        const processed = correct + incorrect;
+        if (processed > 0) {
+          this.collectedOre += correct;
+          this.remainingOre = Math.max(0, this.remainingOre - processed);
+          const total = this.oreSystem.totalToSpawn;
           this.chuteProgress = total > 0 ? this.collectedOre / total : 1;
         }
         break;

@@ -19,7 +19,18 @@ class BonsaiCentrifuge {
 
     this.ctx = this.canvas.getContext('2d');
     this.state = GameState.MENU;
+    this.menuSubState = 'MAIN'; // 'MAIN' | 'LEVEL_SELECT' | 'INSTRUCTIONS'
     this.environment = new GardenEnvironment();
+    this.ui = new GameUI();
+
+    // Game & HUD state
+    this.currentLevel = 1;
+    this.maxLevels = 6;
+    this.soundEnabled = true;
+    this.collectedOre = 0;
+    this.remainingOre = 12;
+    this.chuteProgress = 0;
+    this.timerSeconds = 90;
 
     this.width = 0;
     this.height = 0;
@@ -38,6 +49,14 @@ class BonsaiCentrifuge {
   _bindEvents() {
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('keydown', (e) => this.handleKeyDown(e));
+    this.canvas.addEventListener('mousemove', (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      this.ui.handleMouseMove(e.clientX - rect.left, e.clientY - rect.top, this.canvas);
+    });
+    this.canvas.addEventListener('mousedown', (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      this.ui.handleMouseDown(e.clientX - rect.left, e.clientY - rect.top);
+    });
   }
 
   resize() {
@@ -109,7 +128,7 @@ class BonsaiCentrifuge {
       case GameState.MENU:
         break;
       case GameState.PLAYING:
-        // Active gameplay updates will go here
+        this.timerSeconds = Math.max(0, this.timerSeconds - dt);
         break;
       case GameState.PAUSED:
         break;
@@ -128,19 +147,69 @@ class BonsaiCentrifuge {
 
     switch (this.state) {
       case GameState.MENU:
-        this._renderOverlay(
-          'BONSAI CENTRIFUGE',
-          'Press ENTER or SPACE to Start'
-        );
+        if (this.menuSubState === 'LEVEL_SELECT') {
+          this.ui.renderLevelSelect(ctx, width, height, {
+            currentLevel: this.currentLevel,
+            maxLevels: this.maxLevels,
+            onSelectLevel: (lvl) => {
+              this.currentLevel = lvl;
+              this.menuSubState = 'MAIN';
+            },
+            onBack: () => {
+              this.menuSubState = 'MAIN';
+            },
+          });
+        } else if (this.menuSubState === 'INSTRUCTIONS') {
+          this.ui.renderInstructions(ctx, width, height, {
+            onBack: () => {
+              this.menuSubState = 'MAIN';
+            },
+          });
+        } else {
+          this.ui.renderMainMenu(ctx, width, height, {
+            soundEnabled: this.soundEnabled,
+            currentLevel: this.currentLevel,
+            onPlay: () => this.startLevel(this.currentLevel),
+            onLevelSelect: () => {
+              this.menuSubState = 'LEVEL_SELECT';
+            },
+            onInstructions: () => {
+              this.menuSubState = 'INSTRUCTIONS';
+            },
+            onToggleSound: () => {
+              this.soundEnabled = !this.soundEnabled;
+            },
+          });
+        }
         break;
 
       case GameState.PLAYING:
-        this._renderPlayingHUD();
+        this.ui.renderHUD(ctx, width, height, {
+          level: this.currentLevel,
+          collectedOre: this.collectedOre,
+          remainingOre: this.remainingOre,
+          chuteProgress: this.chuteProgress,
+          timerSeconds: this.timerSeconds,
+          onPause: () => this.setState(GameState.PAUSED),
+        });
         break;
 
       case GameState.PAUSED:
-        this._renderPlayingHUD();
-        this._renderOverlay('PAUSED', 'Press P or ESC to Resume');
+        this.ui.renderHUD(ctx, width, height, {
+          level: this.currentLevel,
+          collectedOre: this.collectedOre,
+          remainingOre: this.remainingOre,
+          chuteProgress: this.chuteProgress,
+          timerSeconds: this.timerSeconds,
+          onPause: () => {},
+        });
+        this.ui.renderPauseOverlay(ctx, width, height, {
+          onResume: () => this.setState(GameState.PLAYING),
+          onMainMenu: () => {
+            this.menuSubState = 'MAIN';
+            this.setState(GameState.MENU);
+          },
+        });
         break;
 
       case GameState.LEVEL_COMPLETE:
@@ -156,14 +225,13 @@ class BonsaiCentrifuge {
     }
   }
 
-  _renderPlayingHUD() {
-    const { ctx } = this;
-    ctx.fillStyle = '#8fa892';
-    ctx.font = '14px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(`STATE: ${this.state}`, 20, 20);
-    ctx.fillText('Press P or ESC to Pause', 20, 42);
+  startLevel(level) {
+    this.currentLevel = level;
+    this.collectedOre = 0;
+    this.remainingOre = 10 + level * 2;
+    this.chuteProgress = 0;
+    this.timerSeconds = 90;
+    this.setState(GameState.PLAYING);
   }
 
   _renderCenteredMessage(title, subtitle) {

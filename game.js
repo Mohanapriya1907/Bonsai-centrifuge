@@ -22,6 +22,7 @@ class BonsaiCentrifuge {
     this.menuSubState = 'MAIN'; // 'MAIN' | 'LEVEL_SELECT' | 'INSTRUCTIONS'
     this.environment = new GardenEnvironment();
     this.centrifuge = new CentrifugeMachinery();
+    this.oreSystem = new OreSystem();
     this.ui = new GameUI();
 
     // Game & HUD state
@@ -128,10 +129,18 @@ class BonsaiCentrifuge {
     switch (this.state) {
       case GameState.MENU:
         break;
-      case GameState.PLAYING:
+      case GameState.PLAYING: {
         this.timerSeconds = Math.max(0, this.timerSeconds - dt);
         this.centrifuge.update(dt);
+        const collectedNow = this.oreSystem.update(dt, this.centrifuge.angularVelocity);
+        if (collectedNow > 0) {
+          this.collectedOre += collectedNow;
+          this.remainingOre = Math.max(0, this.remainingOre - collectedNow);
+          const total = this.collectedOre + this.remainingOre;
+          this.chuteProgress = total > 0 ? this.collectedOre / total : 1;
+        }
         break;
+      }
       case GameState.PAUSED:
         break;
       case GameState.LEVEL_COMPLETE:
@@ -147,7 +156,7 @@ class BonsaiCentrifuge {
     // Render the illustrated miniature bonsai garden environment
     this.environment.render(ctx, width, height, this.elapsedTime);
 
-    // Render central centrifuge machinery during active/paused states
+    // Render central centrifuge machinery and ores during active/paused states
     if (
       this.state === GameState.PLAYING ||
       this.state === GameState.PAUSED ||
@@ -155,6 +164,7 @@ class BonsaiCentrifuge {
       this.state === GameState.GAME_OVER
     ) {
       this.centrifuge.render(ctx, width, height, this.elapsedTime);
+      this.oreSystem.render(ctx, width, height);
     }
 
     switch (this.state) {
@@ -243,6 +253,7 @@ class BonsaiCentrifuge {
     this.remainingOre = 10 + level * 2;
     this.chuteProgress = 0;
     this.timerSeconds = 90;
+    this.oreSystem.reset(this.remainingOre);
     this.setState(GameState.PLAYING);
   }
 

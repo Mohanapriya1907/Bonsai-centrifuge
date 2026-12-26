@@ -23,6 +23,7 @@ class BonsaiCentrifuge {
     this.environment = new GardenEnvironment();
     this.centrifuge = new CentrifugeMachinery();
     this.oreSystem = new OreSystem();
+    this.obstacles = new BranchObstacleSystem();
     this.ui = new GameUI();
 
     // Game & HUD state
@@ -150,10 +151,12 @@ class BonsaiCentrifuge {
       case GameState.PLAYING: {
         this.timerSeconds = Math.max(0, this.timerSeconds - dt);
         this.centrifuge.update(dt);
+        this.obstacles.update(dt, this.elapsedTime);
         const { leftCorrect, rightCorrect, incorrect } = this.oreSystem.update(
           dt,
           this.centrifuge.angularVelocity
         );
+        this.obstacles.applyInterference(this.oreSystem.ores);
         const processed = leftCorrect + rightCorrect + incorrect;
         if (processed > 0) {
           this.leftChuteCount += leftCorrect;
@@ -186,6 +189,7 @@ class BonsaiCentrifuge {
       this.state === GameState.GAME_OVER
     ) {
       this.centrifuge.render(ctx, width, height, this.elapsedTime);
+      this.obstacles.render(ctx, width, height, this.elapsedTime);
       this.oreSystem.render(ctx, width, height);
     }
 
@@ -292,6 +296,7 @@ class BonsaiCentrifuge {
     this.chuteCapacity = Math.ceil(this.remainingOre / 2);
     this.timerSeconds = 90;
     this.oreSystem.reset(this.remainingOre);
+    this.obstacles.reset();
     this.setState(GameState.PLAYING);
   }
 

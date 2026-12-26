@@ -41,6 +41,7 @@ class OreSystem {
       vx: (Math.random() - 0.5) * 18,
       vy: 45 + Math.random() * 20,
       type,
+      density: isHeavy ? 1.0 : 0.45,
       radius: isHeavy ? 10 : 8,
       collected: false,
       rotation: Math.random() * Math.PI * 2,
@@ -65,30 +66,44 @@ class OreSystem {
     }
 
     let newlyCollected = 0;
+    const drumInnerR = 102;
+    const spinSpeedSq = angularVelocity * angularVelocity;
+    const damping = Math.exp(-3.2 * dt);
 
     for (const ore of this.ores) {
       if (ore.collected) continue;
 
       const dist = Math.hypot(ore.x, ore.y);
 
-      if (ore.y < -104 && dist > 102) {
+      if (ore.y < -104 && dist > drumInnerR) {
         // Falling from input supply chute into the drum
         ore.vy += 120 * dt;
-      } else if (dist <= 102) {
-        // Inside the rotating density drum: swirl with angularVelocity + centrifugal drift
-        const tangentX = -ore.y;
-        const tangentY = ore.x;
+      } else if (dist <= drumInnerR) {
+        // Inside the rotating density drum
         const norm = Math.max(1, dist);
+        const rx = ore.x / norm;
+        const ry = ore.y / norm;
+        const tx = -ry;
+        const ty = rx;
 
-        // Tangential swirl from centrifuge rotation
-        const swirlSpeed = angularVelocity * dist * 0.9;
-        ore.vx += ((tangentX / norm) * swirlSpeed - ore.vx) * 2.5 * dt;
-        ore.vy += ((tangentY / norm) * swirlSpeed - ore.vy) * 2.5 * dt;
+        // 1. Rotational (tangential) force from drum spin
+        const targetTanSpeed = angularVelocity * dist;
+        const currentTanSpeed = ore.vx * tx + ore.vy * ty;
+        const tanAccel = (targetTanSpeed - currentTanSpeed) * 4.5;
+        ore.vx += tx * tanAccel * dt;
+        ore.vy += ty * tanAccel * dt;
 
-        // Centrifugal outward drift (heavy ores drift outward faster)
-        const outwardForce = ore.type === OreType.HEAVY ? 48 : 28;
-        ore.vx += (ore.x / norm) * outwardForce * dt;
-        ore.vy += (ore.y / norm) * outwardForce * dt;
+        // 2. Radial acceleration based on density & spin speed
+        // Heavy ores settle in outer band (~84), light ores in inner band (~44)
+        const targetRadius = ore.density > 0.7 ? 84 : 44;
+        const radialError = targetRadius - dist;
+        const radialAccel = radialError * (1.8 + spinSpeedSq * 0.9) * ore.density;
+        ore.vx += rx * radialAccel * dt;
+        ore.vy += ry * radialAccel * dt;
+
+        // 3. Smooth friction / damping
+        ore.vx *= damping;
+        ore.vy *= damping;
       } else {
         // In outer collector ring / exiting through output chutes
         ore.vy += 140 * dt;
@@ -99,14 +114,67 @@ class OreSystem {
       ore.y += ore.vy * dt;
       ore.rotation += ore.spin * dt;
 
+      // 4. Drum wall collision (keep ores inside drum unless exiting)
+      const newDist = Math.hypot(ore.x, ore.y);
+      if (dist <= drumInnerR && newDist + ore.radius > drumInnerR) {
+        const nx = ore.x / Math.max(1, newDist);
+        const ny = ore.y / Math.max(1, newDist);
+        const maxR = drumInnerR - ore.radius;
+        ore.x = nx * maxR;
+        ore.y = ny * maxR;
+
+        // Reflect radial velocity component with gentle restitution
+        const radialVel = ore.vx * nx + ore.vy * ny;
+        if (radialVel > 0) {
+          ore.vx -= 1.35 * radialVel * nx;
+          ore.vy -= 1.35 * radialVel * ny;
+        }
+      }
+
       // Mark collected once ore exits through the lower collector/chute zone
-      if (dist > 142 && ore.y > 24) {
+      if (newDist > 142 && ore.y > 24) {
         ore.collected = true;
         newlyCollected += 1;
       }
     }
 
+    // 5. Pairwise ore-to-ore collision resolution for readable clustering
+    this._resolveOreCollisions();
+
     return newlyCollected;
+  }
+
+  /**
+   * Resolves pairwise circle collisions between active ores.
+   */
+  _resolveOreCollisions() {
+    const count = this.ores.length;
+    for (let i = 0; i < count; i++) {
+      const a = this.ores[i];
+      if (a.collected) continue;
+
+      for (let j = i + 1; j < count; j++) {
+        const b = this.ores[j];
+        if (b.collected) continue;
+
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const minDist = a.radius + b.radius;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq > 0 && distSq < minDist * minDist) {
+          const dist = Math.sqrt(distSq);
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = (minDist - dist) * 0.5;
+
+          a.x -= nx * overlap;
+          a.y -= ny * overlap;
+          b.x += nx * overlap;
+          b.y += ny * overlap;
+        }
+      }
+    }
   }
 
   /**

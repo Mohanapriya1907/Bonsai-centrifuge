@@ -19,6 +19,7 @@ class BonsaiCentrifuge {
 
     this.ctx = this.canvas.getContext('2d');
     this.state = GameState.MENU;
+    this.environment = new GardenEnvironment();
 
     this.width = 0;
     this.height = 0;
@@ -26,6 +27,7 @@ class BonsaiCentrifuge {
 
     // Timing for 60 FPS loop
     this.lastTime = 0;
+    this.elapsedTime = 0;
     this.fps = 60;
     this.rafId = null;
 
@@ -99,6 +101,10 @@ class BonsaiCentrifuge {
   }
 
   update(dt) {
+    if (this.state !== GameState.PAUSED) {
+      this.elapsedTime += dt;
+    }
+
     switch (this.state) {
       case GameState.MENU:
         break;
@@ -117,13 +123,12 @@ class BonsaiCentrifuge {
   render() {
     const { ctx, width, height } = this;
 
-    // Clear background
-    ctx.fillStyle = '#0f1410';
-    ctx.fillRect(0, 0, width, height);
+    // Render the illustrated miniature bonsai garden environment
+    this.environment.render(ctx, width, height, this.elapsedTime);
 
     switch (this.state) {
       case GameState.MENU:
-        this._renderCenteredMessage(
+        this._renderOverlay(
           'BONSAI CENTRIFUGE',
           'Press ENTER or SPACE to Start'
         );

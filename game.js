@@ -24,6 +24,7 @@ class BonsaiCentrifuge {
     this.centrifuge = new CentrifugeMachinery();
     this.oreSystem = new OreSystem();
     this.obstacles = new BranchObstacleSystem();
+    this.sound = new SoundManager();
     this.ui = new GameUI();
 
     // Game & HUD state
@@ -62,12 +63,15 @@ class BonsaiCentrifuge {
     });
     this.canvas.addEventListener('mousedown', (e) => {
       const rect = this.canvas.getBoundingClientRect();
-      this.ui.handleMouseDown(e.clientX - rect.left, e.clientY - rect.top);
+      if (this.ui.handleMouseDown(e.clientX - rect.left, e.clientY - rect.top)) {
+        this.sound.playClick();
+      }
     });
     this.canvas.addEventListener('wheel', (e) => {
       if (this.state === GameState.PLAYING) {
         e.preventDefault();
         this.centrifuge.adjustSpeed(e.deltaY < 0 ? 0.25 : -0.25);
+        this.sound.playRotate();
       }
     }, { passive: false });
   }
@@ -110,12 +114,16 @@ class BonsaiCentrifuge {
     } else if (this.state === GameState.PLAYING) {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         this.centrifuge.setDirection(-1);
+        this.sound.playRotate();
       } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
         this.centrifuge.setDirection(1);
+        this.sound.playRotate();
       } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
         this.centrifuge.adjustSpeed(0.25);
+        this.sound.playRotate();
       } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
         this.centrifuge.adjustSpeed(-0.25);
+        this.sound.playRotate();
       }
     }
   }
@@ -168,13 +176,22 @@ class BonsaiCentrifuge {
           this.remainingOre = Math.max(0, this.remainingOre - processed);
         }
 
+        if (leftCorrect + rightCorrect > 0) {
+          this.sound.playCollect();
+        }
+        if (incorrect > 0) {
+          this.sound.playIncorrect();
+        }
+
         const bothTargetsMet =
           this.leftChuteCount >= this.chuteTarget &&
           this.rightChuteCount >= this.chuteTarget;
 
         if (bothTargetsMet) {
+          this.sound.playLevelComplete();
           this.setState(GameState.LEVEL_COMPLETE);
         } else if (this.remainingOre <= 0 || this.timerSeconds <= 0) {
+          this.sound.playGameOver();
           this.setState(GameState.GAME_OVER);
         }
         break;
@@ -239,6 +256,7 @@ class BonsaiCentrifuge {
             },
             onToggleSound: () => {
               this.soundEnabled = !this.soundEnabled;
+              this.sound.enabled = this.soundEnabled;
             },
           });
         }
